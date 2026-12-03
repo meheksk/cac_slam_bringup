@@ -62,10 +62,12 @@ def generate_launch_description():
         ('scan', '/scan_filtered'),
         ('odom', '/vio/odom'),
         ('map', '/map'),
+        ('localization_pose', '/localization_pose'),
     ]
 
     return LaunchDescription([
         DeclareLaunchArgument('use_sim_time', default_value='false'),
+        DeclareLaunchArgument('use_mock_sensors', default_value='false'),
         # 1. Static TF Publishers (Update x, y, z, yaw, pitch, roll with measured rover values)
         Node(
             package='tf2_ros',

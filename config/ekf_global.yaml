@@ -39,7 +39,7 @@ ekf_global_node:
                    false, false, false,
                    false, false, false,
                    false, false, false]
-    pose1_differential: false
+    pose1_differential: true
     pose1_rejection_threshold: 2.5
     pose1_queue_size: 5
 
