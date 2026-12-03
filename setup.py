@@ -31,6 +31,7 @@ setup(
         'console_scripts': [
             'mock_rover_sensors = cac_slam_bringup.mock_rover_sensors:main',
             'crater_costmap_bridge = cac_slam_bringup.crater_costmap_bridge:main',
+            'arena_scan_filter = cac_slam_bringup.arena_scan_filter:main',
         ],
     },
 )

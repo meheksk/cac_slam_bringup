@@ -9,8 +9,8 @@ from launch_ros.actions import Node
 
 def generate_launch_description():
     pkg_share = get_package_share_directory('cac_slam_bringup')
-    lidar_filter_yaml = os.path.join(
-        pkg_share, 'config', 'lidar_wall_filter.yaml'
+    arena_filter_yaml = os.path.join(
+        pkg_share, 'config', 'arena_scan_filter.yaml'
     )
     ekf_global_yaml = os.path.join(pkg_share, 'config', 'ekf_global.yaml')
 
@@ -171,16 +171,13 @@ def generate_launch_description():
             }],
             remappings=[('/imu/data_raw', '/imu/raw')],
         ),
-        # 3. LiDAR Wall-Exclusion Filter (/scan -> /scan_filtered)
+        # 3. Arena-boundary LiDAR filter (/scan -> /scan_filtered)
         Node(
-            package='laser_filters',
-            executable='scan_to_scan_filter_chain',
-            name='scan_to_scan_filter_chain',
-            parameters=[lidar_filter_yaml, {'use_sim_time': use_sim_time}],
-            remappings=[
-                ('scan', '/scan'),
-                ('scan_filtered', '/scan_filtered'),
-            ],
+            package='cac_slam_bringup',
+            executable='arena_scan_filter',
+            name='arena_scan_filter',
+            output='screen',
+            parameters=[arena_filter_yaml, {'use_sim_time': use_sim_time}],
         ),
         # 4. Global EKF Node (Fuses VIO + Starting-Zone ArUco + RTAB-Map Pose -> map->odom)
         Node(
