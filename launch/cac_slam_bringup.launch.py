@@ -95,7 +95,7 @@ def generate_launch_description():
         Node(
             package='tf2_ros',
             executable='static_transform_publisher',
-            name='tf_base_to_stereo',
+            name='tf_base_to_camera',
             arguments=[
                 '--x',
                 '0.45',
@@ -112,7 +112,7 @@ def generate_launch_description():
                 '--frame-id',
                 'base_link',
                 '--child-frame-id',
-                'stereo_camera_link',
+                'camera_link',
             ],
         ),
         Node(
