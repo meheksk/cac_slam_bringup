@@ -110,18 +110,36 @@ class MockRoverSensors(Node):
         scan.range_min = 0.10
         scan.range_max = 10.0
 
+                # Lidar position in map (mock assumes map == odom)
+        lx = self.x + 0.50 * math.cos(self.yaw)
+        ly = self.y + 0.50 * math.sin(self.yaw)
+
         ranges = []
         for i in range(num_rays):
             angle = scan.angle_min + i * scan.angle_increment
-            # Fake arena wall at 4.0m (MUST be clipped by lidar_wall_filter.yaml > 2.80m!)
-            r = 4.0 / max(math.cos(angle), 0.2)
-            # Fake 35cm boulder at (x=2.8m, y=1.3m) in map frame
-            bx = 2.8 - self.x
-            by = 1.3 - self.y
+            wa = self.yaw + angle  # ray angle in map frame
+            dx, dy = math.cos(wa), math.sin(wa)
+
+            # Real arena walls: rectangle x in [0, 9], y in [0, 5]
+            r = scan.range_max
+            if dx > 1e-6:
+                r = min(r, (9.0 - lx) / dx)
+            elif dx < -1e-6:
+                r = min(r, (0.0 - lx) / dx)
+            if dy > 1e-6:
+                r = min(r, (5.0 - ly) / dy)
+            elif dy < -1e-6:
+                r = min(r, (0.0 - ly) / dy)
+
+            # Fake 35 cm boulder at (x=2.8, y=1.3) in map frame
+            bx = 2.8 - lx
+            by = 1.3 - ly
             dist_b = math.hypot(bx, by)
             ang_b = math.atan2(by, bx)
-            if abs(angle - ang_b) < 0.12 and 0.3 < dist_b < 2.7:
+            diff = math.atan2(math.sin(wa - ang_b), math.cos(wa - ang_b))
+            if abs(diff) < 0.12 and 0.3 < dist_b < r:
                 r = dist_b
+
             ranges.append(float(r))
         scan.ranges = ranges
         self.scan_pub.publish(scan)
