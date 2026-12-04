@@ -1,0 +1,866 @@
+
+# ============================================================
+# arena.yaml
+# Competition Arena Configuration - CAC 2027 Rover
+# ============================================================
+#
+# Purpose:
+#   Central configuration for arena geometry, zones, robot
+#   starting conditions, goals, ArUco markers and mission setup.
+#
+# IMPORTANT:
+#   This is a draft configuration.
+#   All dimensions are in meters unless otherwise stated.
+#
+# Arena dimensions:
+#   X = 9.0 m
+#   Y = 5.0 m
+#
+# Arena coordinate convention:
+#   Origin (0,0) = TOP-LEFT corner of arena
+#   X increases = RIGHT
+#   Y increases = DOWN
+#
+# ROS map convention:
+#   X increases = RIGHT
+#   Y increases = UP
+#
+# Conversion:
+#   map_x = arena_x
+#   map_y = arena_height - arena_y
+#
+# ============================================================
+
+
+# ------------------------------------------------------------
+# 1. ARENA INFORMATION
+# ------------------------------------------------------------
+
+arena:
+
+  name: "CAC_2027_Competition_Arena"
+
+  dimensions:
+
+    length_x: 9.0
+    width_y: 5.0
+
+    units: "meters"
+
+  frames:
+
+    arena_frame: "arena"
+    ros_map_frame: "map"
+
+  coordinate_convention:
+
+    origin_description: "Top-left corner of arena"
+
+    arena_x_direction: "right"
+    arena_y_direction: "down"
+
+    ros_map_x_direction: "right"
+    ros_map_y_direction: "up"
+
+    transform_to_ros_map:
+
+      x: "map_x = arena_x"
+      y: "map_y = arena_height - arena_y"
+
+      yaw: "map_yaw = -arena_yaw"
+
+  boundaries:
+
+    x_min: 0.0
+    x_max: 9.0
+
+    y_min: 0.0
+    y_max: 5.0
+
+
+# ------------------------------------------------------------
+# 2. ZONES
+# ------------------------------------------------------------
+#
+# All zone bounds are expressed in ARENA coordinates.
+#
+# Bounds are inclusive for geometric description.
+# Your planner should handle boundary margins separately.
+# ------------------------------------------------------------
+
+zones:
+
+  starting_zone:
+
+    description: "Robot initial placement and manual control zone"
+
+    bounds:
+
+      x_min: 0.0
+      x_max: 2.0
+
+      y_min: 0.0
+      y_max: 2.0
+
+    dimensions:
+
+      length_x: 2.0
+      width_y: 2.0
+
+    robot_initial_placement:
+
+      position: "random"
+      orientation: "random"
+
+      fixed_start_pose: false
+
+      manual_control_allowed: true
+
+      manual_control_details: "Subject to competition rules"
+
+      pose_initialization_required: true
+
+      autonomy_start_requires:
+
+        - "valid_robot_pose"
+        - "operator_autonomy_enable"
+        - "sensors_ready"
+
+
+  obstacle_zone:
+
+    description: "Central region containing obstacles, rocks and craters"
+
+    bounds:
+
+      x_min: 2.0
+      x_max: 7.5
+
+      y_min: 0.0
+      y_max: 5.0
+
+    dimensions:
+
+      length_x: 5.5
+
+      width_y: 5.0
+
+    obstacle_detection_required: true
+
+    obstacle_types:
+
+      - "rock"
+      - "crater"
+      - "unknown_obstacle"
+
+    obstacle_map_source:
+
+      - "camera"
+      - "depth_sensor"
+      - "lidar_if_available"
+
+    note: "Obstacle locations are dynamic and are not hardcoded here."
+
+
+  excavation_zone:
+
+    description: "Area where the robot is permitted to excavate material"
+
+    bounds:
+
+      x_min: 7.5
+      x_max: 9.0
+
+      y_min: 0.0
+      y_max: 5.0
+
+    dimensions:
+
+      length_x: 1.5
+      width_y: 5.0
+
+    excavation_allowed: true
+
+    excavation_target:
+
+      mode: "dynamic"
+
+      fixed_target: false
+
+      selection_method: "sensor_based"
+
+      target_selection_requirements:
+
+        - "target_inside_excavation_zone"
+        - "safe_robot_approach"
+        - "obstacle_free_approach_if_possible"
+
+    sand_collection:
+
+      enabled: true
+
+      location_constraint: "excavation_zone_only"
+
+
+  construction_zone:
+
+    description: "Area where the robot must construct the berm"
+
+    bounds:
+
+      x_min: 0.0
+      x_max: 2.0
+
+      y_min: 3.5
+      y_max: 5.0
+
+    dimensions:
+
+      length_x: 2.0
+      width_y: 1.5
+
+    berm:
+
+      target_position:
+
+        arena_frame:
+
+          x: 1.0
+          y: 4.25
+
+        ros_map_frame:
+
+          x: 1.0
+          y: 0.75
+
+      target_orientation:
+
+        yaw: null
+
+        note: "Dumping orientation must be determined from robot mechanism."
+
+      target_area:
+
+        length_x: 1.25
+        width_y: 0.6
+
+        units: "meters"
+
+      construction_requirements:
+
+        target_area_only: true
+
+        outside_target_area_counts: false
+
+
+# ------------------------------------------------------------
+# 3. ROBOT CONFIGURATION
+# ------------------------------------------------------------
+
+robot:
+
+  name: "CAC_2027_Rover"
+
+  platform:
+
+    type: "mobile_ground_robot"
+
+    drive_type: null
+
+    note: "Set drive type after confirming the motor configuration."
+
+
+  physical_dimensions:
+
+    length: 1.5
+
+    width: 0.75
+
+    height: 0.75
+
+    units: "meters"
+
+    maximum_mass_kg: 80.0
+
+    source: "Competition arena diagram"
+
+
+  reference_points:
+
+    robot_center:
+
+      description: "Geometric center of robot footprint"
+
+      location: "center_of_base"
+
+    forward_direction:
+
+      description: "Competition-designated forward direction"
+
+      reference: "Arrow 3 on robot"
+
+      marked_physically: true
+
+
+  starting_pose:
+
+    mode: "manual_alignment_then_pose_initialization"
+
+    fixed: false
+
+    random_position: true
+
+    random_orientation: true
+
+    allowed_zone: "starting_zone"
+
+    manual_control:
+
+      enabled: true
+
+      allowed_zone: "starting_zone"
+
+      use_for_alignment: true
+
+      autonomy_handoff_required: true
+
+      handoff_method: "operator_command"
+
+      note: "Confirm manual-control duration and restrictions with organizers."
+
+    pose_initialization:
+
+      required: true
+
+      method: "operator_or_localization"
+
+      frame_id: "map"
+
+      x: null
+
+      y: null
+
+      yaw: null
+
+      note: >
+        Pose must be initialized after placement/alignment.
+        Do not assume a fixed starting position.
+
+
+  motion_limits:
+
+    max_linear_velocity_mps: null
+
+    max_angular_velocity_radps: null
+
+    max_linear_acceleration_mps2: null
+
+    max_angular_acceleration_radps2: null
+
+    note: "Populate after robot testing."
+
+
+# ------------------------------------------------------------
+# 4. GOALS AND WAYPOINTS
+# ------------------------------------------------------------
+
+goals:
+
+  excavation:
+
+    goal_type: "dynamic"
+
+    zone: "excavation_zone"
+
+    fixed_position: false
+
+    target_pose:
+
+      x: null
+      y: null
+      yaw: null
+
+    approach_pose:
+
+      x: null
+      y: null
+      yaw: null
+
+    note: >
+      Excavation target and approach pose should be selected
+      based on perception and safe access.
+
+
+  berm:
+
+    goal_type: "fixed_target_area"
+
+    zone: "construction_zone"
+
+    target_position:
+
+      arena_frame:
+
+        x: 1.0
+        y: 4.25
+
+      ros_map_frame:
+
+        x: 1.0
+        y: 0.75
+
+    target_orientation:
+
+      yaw: null
+
+    robot_dumping_pose:
+
+      x: null
+      y: null
+      yaw: null
+
+    note: >
+      Robot dumping pose is not necessarily the same as
+      the center of the berm target area.
+
+
+  return_to_start:
+
+    enabled: false
+
+    target_zone: "starting_zone"
+
+    target_pose:
+
+      x: null
+      y: null
+      yaw: null
+
+
+# ------------------------------------------------------------
+# 5. ARUCO MARKER CONFIGURATION
+# ------------------------------------------------------------
+#
+# Marker positions must be physically measured.
+# Do not populate marker coordinates using estimates.
+# ------------------------------------------------------------
+
+aruco:
+
+  enabled: true
+
+  frame_id: "map"
+
+  marker_dictionary: "DICT_4X4_50"
+
+  marker_size_m: null
+
+  maximum_marker_size_m: 0.25
+
+  maximum_mount_height_m: 0.60
+
+  mounting_zone: "starting_zone"
+
+  markers:
+
+    # Example structure:
+    #
+    # - id: 0
+    #   position:
+    #     arena_frame:
+    #       x: 0.0
+    #       y: 0.0
+    #       z: 0.0
+    #
+    #     ros_map_frame:
+    #       x: 0.0
+    #       y: 0.0
+    #       z: 0.0
+    #
+    #   orientation:
+    #     roll: 0.0
+    #     pitch: 0.0
+    #     yaw: 0.0
+    #
+    #   size_m: 0.15
+    #
+    #   mounting:
+    #     type: "rigid_frame"
+    #     repeatable: true
+
+    []
+
+  mounting_frame:
+
+    enabled: false
+
+    location: "starting_zone"
+
+    rigid_mount: true
+
+    repeatable_mounting: true
+
+    remounting_accuracy_m: 0.01
+
+    approval_required: true
+
+    photos_required: true
+
+    note: >
+      Marker and beacon mounting positions must comply with
+      competition restrictions and organizer approval.
+
+
+# ------------------------------------------------------------
+# 6. SENSOR CONFIGURATION
+# ------------------------------------------------------------
+
+sensors:
+
+  camera:
+
+    enabled: true
+
+    frame_id: "camera_link"
+
+    mounting_position:
+
+      x: null
+      y: null
+      z: null
+
+    mounting_orientation:
+
+      roll: null
+      pitch: null
+      yaw: null
+
+    calibration:
+
+      calibrated: false
+
+      intrinsic_matrix: null
+
+      distortion_coefficients: null
+
+      calibration_file: null
+
+    aruco_detection:
+
+      enabled: true
+
+      publish_marker_ids: true
+
+      publish_marker_pose: true
+
+
+  imu:
+
+    enabled: true
+
+    frame_id: "imu_link"
+
+    use_orientation: true
+
+    use_angular_velocity: true
+
+    use_linear_acceleration: true
+
+
+  wheel_odometry:
+
+    enabled: true
+
+    frame_id: "odom"
+
+    publish_tf: true
+
+    parameters:
+
+      wheel_radius_m: null
+
+      wheel_base_m: null
+
+      wheel_track_m: null
+
+      encoder_ticks_per_revolution: null
+
+      gear_ratio: null
+
+
+  lidar:
+
+    enabled: false
+
+    frame_id: "laser_link"
+
+    note: "Set true only if LiDAR is installed."
+
+
+  depth_sensor:
+
+    enabled: false
+
+    frame_id: "depth_camera_link"
+
+    note: "Set true only if depth sensing is available."
+
+
+# ------------------------------------------------------------
+# 7. LOCALIZATION CONFIGURATION
+# ------------------------------------------------------------
+
+localization:
+
+  global_frame: "map"
+
+  odom_frame: "odom"
+
+  robot_base_frame: "base_link"
+
+  camera_frame: "camera_link"
+
+  initial_pose_required: true
+
+  initial_pose_source:
+
+    - "manual_pose_initialization"
+    - "aruco_if_visible"
+
+  pose_estimation:
+
+    use_aruco: true
+
+    use_imu: true
+
+    use_wheel_odometry: true
+
+    use_visual_odometry: false
+
+    use_slam: false
+
+  pose_fusion:
+
+    enabled: false
+
+    method: null
+
+    note: "Select and configure the estimator after sensor validation."
+
+
+# ------------------------------------------------------------
+# 8. OBSTACLE CONFIGURATION
+# ------------------------------------------------------------
+
+obstacles:
+
+  detection_enabled: true
+
+  dynamic_obstacles: false
+
+  obstacle_types:
+
+    - "rock"
+    - "crater"
+
+  detection_sources:
+
+    camera: true
+
+    depth_sensor: false
+
+    lidar: false
+
+  navigation:
+
+    avoid_obstacles: true
+
+    stop_before_collision: true
+
+    minimum_obstacle_clearance_m: null
+
+    unknown_space_policy: "conservative"
+
+  note: >
+    Actual obstacle coordinates are not fixed in this file.
+    They should come from perception or a map generated during operation.
+
+
+# ------------------------------------------------------------
+# 9. AUTONOMOUS MISSION CONFIGURATION
+# ------------------------------------------------------------
+
+mission:
+
+  autonomous_mode:
+
+    enabled: true
+
+    activation_method: "operator_command"
+
+    require_valid_localization: true
+
+    require_sensor_health: true
+
+
+  sequence:
+
+    - name: "initialize"
+
+      action: "initialize_robot_pose"
+
+      mode: "manual_or_localization"
+
+
+    - name: "travel_to_excavation"
+
+      action: "navigate"
+
+      target: "excavation_zone"
+
+      autonomous: true
+
+      obstacle_avoidance: true
+
+
+    - name: "find_excavation_target"
+
+      action: "detect_and_select_digging_location"
+
+      target_zone: "excavation_zone"
+
+      autonomous: true
+
+
+    - name: "collect_sand"
+
+      action: "excavate"
+
+      autonomous: true
+
+
+    - name: "travel_to_construction"
+
+      action: "navigate"
+
+      target: "berm"
+
+      autonomous: true
+
+      obstacle_avoidance: true
+
+
+    - name: "dump_sand"
+
+      action: "deposit_material"
+
+      autonomous: true
+
+
+    - name: "mission_complete"
+
+      action: "stop_robot"
+
+
+  safety:
+
+    emergency_stop_enabled: true
+
+    stop_on_localization_failure: true
+
+    stop_on_sensor_failure: true
+
+    stop_on_navigation_failure: true
+
+    manual_override_enabled: true
+
+
+# ------------------------------------------------------------
+# 10. PATH PLANNING
+# ------------------------------------------------------------
+
+planning:
+
+  global_planner:
+
+    enabled: true
+
+    planner_type: null
+
+    map_frame: "map"
+
+
+  local_planner:
+
+    enabled: true
+
+    obstacle_avoidance: true
+
+    planner_type: null
+
+
+  costmap:
+
+    use_obstacle_detection: true
+
+    use_static_arena_boundaries: true
+
+    inflation_radius_m: null
+
+    robot_radius_m: null
+
+    unknown_space_policy: "conservative"
+
+
+# ------------------------------------------------------------
+# 11. ROS TOPICS (DRAFT)
+# ------------------------------------------------------------
+
+ros_topics:
+
+  robot_pose: "/robot_pose"
+
+  odometry: "/odom"
+
+  imu: "/imu/data"
+
+  camera_image: "/camera/image_raw"
+
+  aruco_detections: "/aruco/detections"
+
+  obstacle_detections: "/obstacles"
+
+  cmd_vel: "/cmd_vel"
+
+  autonomy_enable: "/autonomy/enable"
+
+  emergency_stop: "/emergency_stop"
+
+
+# ------------------------------------------------------------
+# 12. CONFIGURATION STATUS
+# ------------------------------------------------------------
+
+configuration_status:
+
+  arena_dimensions_verified: false
+
+  zone_dimensions_verified: false
+
+  coordinate_transform_verified: false
+
+  robot_dimensions_verified: false
+
+  marker_positions_measured: false
+
+  camera_calibrated: false
+
+  initial_pose_system_tested: false
+
+  obstacle_detection_tested: false
+
+  autonomy_handoff_tested: false
+
+  approved_by_organizers: false
+
+  ready_for_autonomous_testing: false

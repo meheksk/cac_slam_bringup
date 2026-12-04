@@ -1,0 +1,34 @@
+# Local EKF: smooth, continuous odometry in the `odom` frame. Owns TF odom -> base_footprint.
+# (Her design expected a VIO node for this; VIO was dropped from the plan, so nothing else publishes odom -> base.)
+ekf_local_node:
+  ros__parameters:
+    frequency: 30.0
+    sensor_timeout: 0.2
+    two_d_mode: true
+    publish_tf: true
+    publish_acceleration: false
+
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_footprint
+    world_frame: odom                     # odom -> base_footprint
+
+    # rover_link bridge: motion worked out from the commands sent (no encoders). x toward the camera end.
+    odom0: /cmd_odom
+    odom0_config: [false, false, false,
+                   false, false, false,
+                   true,  true,  false,   # vx, vy (vy = 0 for a skid-steer rover: keeps it from sliding sideways)
+                   false, false, true,    # vyaw
+                   false, false, false]
+    odom0_differential: false
+    odom0_queue_size: 10
+
+    # rover_link bridge IMU (MPU-6050, 200 Hz, frame `imu`, sensor axes: the mount rotation comes from TF base_link -> imu)
+    imu0: /imu/data
+    imu0_config: [false, false, false,
+                  false, false, false,
+                  false, false, false,
+                  false, false, true,     # gyro yaw rate only (no orientation in the message, no magnetometer)
+                  false, false, false]
+    imu0_differential: false
+    imu0_queue_size: 50

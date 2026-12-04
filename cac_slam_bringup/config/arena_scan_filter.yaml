@@ -1,0 +1,11 @@
+# Was missing: the launch file loads this. Arena from Damien's config/arena.yaml, in the `map` frame (9 x 5 m).
+# Lidar returns on / beyond the walls are removed (the rules do not allow using the arena walls for autonomy).
+arena_scan_filter:
+  ros__parameters:
+    map_frame: map
+    x_min: 0.0
+    x_max: 9.0
+    y_min: 0.0
+    y_max: 5.0
+    margin: 0.35
+    min_range: 0.25

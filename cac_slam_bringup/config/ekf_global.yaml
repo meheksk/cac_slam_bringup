@@ -1,0 +1,58 @@
+# Global EKF: drift-corrected pose in Damien's `map` frame (config/arena.yaml: origin = BOTTOM-left corner of the
+# 9 x 5 m arena, +X right, +Y up; map_x = arena_x, map_y = 5 - arena_y, map_yaw = -arena_yaw). Owns TF map -> odom.
+# The start pose (initial_state) is set by the launch file from start_x/start_y/start_heading_deg (arena numbers),
+# and can be reset live with RViz "2D Pose Estimate" (/initialpose).
+ekf_global_node:
+  ros__parameters:
+    frequency: 30.0
+    sensor_timeout: 0.2
+    two_d_mode: true
+    publish_tf: true
+    publish_acceleration: false
+
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_footprint
+    world_frame: map                      # map -> odom
+
+    # 1. Rover motion (replaces /vio/odom, which does not exist): rover_link bridge, velocities only
+    odom0: /cmd_odom
+    odom0_config: [false, false, false,
+                   false, false, false,
+                   true,  true,  false,   # vx, vy
+                   false, false, true,    # vyaw
+                   false, false, false]
+    odom0_differential: false
+    odom0_queue_size: 10
+
+    # 2. Gyro yaw rate
+    imu0: /imu/data
+    imu0_config: [false, false, false,
+                  false, false, false,
+                  false, false, false,
+                  false, false, true,
+                  false, false, false]
+    imu0_differential: false
+    imu0_queue_size: 50
+
+    # 3. Starting-zone ArUco pose (absolute x, y, yaw in `map`), when that node exists. Harmless if silent.
+    pose0: /aruco/pose
+    pose0_config: [true,  true,  false,
+                   false, false, true,
+                   false, false, false,
+                   false, false, false,
+                   false, false, false]
+    pose0_differential: false
+    pose0_rejection_threshold: 2.0
+    pose0_queue_size: 5
+
+    # 4. RTAB-Map corrections (only when RTAB-Map runs: needs the lidar or a working stereo calibration)
+    pose1: /localization_pose
+    pose1_config: [true,  true,  false,
+                   false, false, true,
+                   false, false, false,
+                   false, false, false,
+                   false, false, false]
+    pose1_differential: true
+    pose1_rejection_threshold: 2.5
+    pose1_queue_size: 5
